@@ -1,1 +1,5 @@
 upstream/
+guide.xml
+guide.next.xml
+guide.xml.gz.next
+guide-extra.next.xml
