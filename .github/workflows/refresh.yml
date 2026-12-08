@@ -6,6 +6,7 @@ on:
   push:
     paths:
       - 'channels.xml'
+      - '.github/workflows/refresh.yml'
 permissions:
   contents: write
 concurrency:
@@ -38,7 +39,7 @@ jobs:
       - name: Validate and publish guide
         run: |
           python3 - <<'PY'
-          import collections, datetime, gzip, json, os
+          import datetime, gzip, json, os, shutil
           import xml.etree.ElementTree as ET
           root = ET.parse('guide.next.xml').getroot()
           now = datetime.datetime.now(datetime.timezone.utc)
@@ -55,9 +56,12 @@ jobs:
           us = sum('.us' in c for c in active)
           uk = sum('.uk' in c for c in active)
           assert len(future) >= 1000 and ca >= 120 and us >= 200 and uk >= 30, f'Insufficient fresh coverage: {len(future)} programmes, {ca} Canadian / {us} US / {uk} UK channels. Previous guide preserved.'
-          os.replace('guide.next.xml', 'guide.xml')
-          with open('guide.xml', 'rb') as source, gzip.open('guide.xml.gz', 'wb') as target:
-              target.write(source.read())
+          with open('guide.next.xml', 'rb') as source, gzip.open('guide.xml.gz.next', 'wb') as target:
+              shutil.copyfileobj(source, target)
+          with gzip.open('guide.xml.gz.next', 'rb') as compressed:
+              check = ET.parse(compressed).getroot()
+          assert check.tag == 'tv' and len(check.findall('programme')) == len(root.findall('programme')), 'Compressed XMLTV validation failed'
+          os.replace('guide.xml.gz.next', 'guide.xml.gz')
           status = {'updated_utc': now.isoformat(), 'channels_with_future_listings': len(active), 'canadian_channels': ca, 'us_channels': us, 'uk_channels': uk, 'future_programmes': len(future), 'total_programmes': len(root.findall('programme'))}
           with open('status.json', 'w') as f:
               json.dump(status, f, indent=2)
@@ -67,7 +71,8 @@ jobs:
           PY
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add guide.xml guide.xml.gz status.json
+          git rm --cached --ignore-unmatch guide.xml
+          git add guide.xml.gz status.json
           git diff --cached --quiet && exit 0
           git commit -m "Refresh XMLTV guide"
           git pull --rebase origin main
