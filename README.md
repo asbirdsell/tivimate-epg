@@ -8,11 +8,7 @@ A daily XMLTV guide generated with [iptv-org/epg](https://github.com/iptv-org/ep
 https://raw.githubusercontent.com/asbirdsell/tivimate-epg/main/guide.xml.gz
 ```
 
-Uncompressed alternative:
-
-```text
-https://raw.githubusercontent.com/asbirdsell/tivimate-epg/main/guide.xml
-```
+Only compressed guides are published. The uncompressed XML is temporary build data and is excluded from commits to avoid GitHub's per-file size limit.
 
 These addresses work once the first successful workflow publishes the guide.
 
