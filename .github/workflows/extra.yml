@@ -10,7 +10,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: epg-refresh
+  group: epg-extra
   cancel-in-progress: false
 jobs:
   extra:
