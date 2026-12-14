@@ -2,11 +2,12 @@ name: Refresh TV guide
 on:
   workflow_dispatch:
   schedule:
-    - cron: '23 10 * * *'
+    - cron: '23 4,16 * * *'
   push:
     paths:
       - 'channels.xml'
       - '.github/workflows/refresh.yml'
+      - 'scripts/refresh_guide.py'
 permissions:
   contents: write
 concurrency:
@@ -38,37 +39,7 @@ jobs:
         run: npm run grab -- --channels=../channels.xml --output=../guide.next.xml --days=3 --maxConnections=5 --timeout=15000
       - name: Validate and publish guide
         run: |
-          python3 - <<'PY'
-          import datetime, gzip, json, os, shutil
-          import xml.etree.ElementTree as ET
-          root = ET.parse('guide.next.xml').getroot()
-          now = datetime.datetime.now(datetime.timezone.utc)
-          future = []
-          for p in root.findall('programme'):
-              try:
-                  stop = datetime.datetime.strptime(p.get('stop'), '%Y%m%d%H%M%S %z')
-                  if stop > now:
-                      future.append(p)
-              except (ValueError, TypeError):
-                  pass
-          active = {p.get('channel') for p in future}
-          ca = sum('.ca' in c for c in active)
-          us = sum('.us' in c for c in active)
-          uk = sum('.uk' in c for c in active)
-          assert len(future) >= 1000 and ca >= 120 and us >= 200 and uk >= 30, f'Insufficient fresh coverage: {len(future)} programmes, {ca} Canadian / {us} US / {uk} UK channels. Previous guide preserved.'
-          with open('guide.next.xml', 'rb') as source, gzip.open('guide.xml.gz.next', 'wb') as target:
-              shutil.copyfileobj(source, target)
-          with gzip.open('guide.xml.gz.next', 'rb') as compressed:
-              check = ET.parse(compressed).getroot()
-          assert check.tag == 'tv' and len(check.findall('programme')) == len(root.findall('programme')), 'Compressed XMLTV validation failed'
-          os.replace('guide.xml.gz.next', 'guide.xml.gz')
-          status = {'updated_utc': now.isoformat(), 'channels_with_future_listings': len(active), 'canadian_channels': ca, 'us_channels': us, 'uk_channels': uk, 'future_programmes': len(future), 'total_programmes': len(root.findall('programme'))}
-          with open('status.json', 'w') as f:
-              json.dump(status, f, indent=2)
-          print(json.dumps(status, indent=2))
-          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as f:
-              f.write('Guide refreshed successfully.\n\n' + json.dumps(status, indent=2))
-          PY
+          python3 scripts/refresh_guide.py
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git rm --cached --ignore-unmatch guide.xml
