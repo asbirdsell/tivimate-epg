@@ -1,6 +1,6 @@
 # TiviMate EPG
 
-A daily XMLTV guide generated with [iptv-org/epg](https://github.com/iptv-org/epg), covering a selection of 2,345 Canadian, US and UK guide entries (573 Canadian, 1,445 US, 322 UK, and 5 legacy entries). Coverage depends on the upstream schedule sources; not every selected channel is guaranteed to return listings.
+An automatically refreshed XMLTV guide generated with [iptv-org/epg](https://github.com/iptv-org/epg), covering a selection of 2,345 Canadian, US and UK guide entries (573 Canadian, 1,445 US, 322 UK, and 5 legacy entries). Coverage depends on the upstream schedule sources; not every selected channel is guaranteed to return listings.
 
 ## EPG URL
 
@@ -24,11 +24,13 @@ This repository supplies programme listings only, not TV streams.
 
 ## Refresh
 
-The workflow runs daily at 10:23 UTC (5:23 a.m. Toronto standard time / 6:23 a.m. daylight time), requests three days of listings, and can also be run manually from Actions → Refresh TV guide → Run workflow.
+The main workflow runs twice daily at 04:23 and 16:23 UTC, requests three days of listings, and can also be run manually from Actions → Refresh TV guide → Run workflow. Scheduled start times may be delayed by GitHub.
 
 GitHub scheduled runs can be delayed. GitHub may disable scheduled workflows in public repositories after 60 days without repository activity; check Actions if updates stop.
 
-`status.json` records the last successful publication and actual channel/programme coverage. If a refresh fails validation, the last successfully published guide is preserved, but it will eventually become stale.
+Incomplete downloads automatically retry missing channels up to twice at lower concurrency. Still-valid listings from the previous guide fill missing feeds and the current evening when new schedules begin on the next UTC date. Expired cached programmes are never used as new listings, and no programme dates are shifted to disguise old data.
+
+`status.json` records fresh-download coverage, retry attempts, retained cached coverage and a `degraded` flag. If usable coverage still fails validation, the previous published guide is preserved; it can eventually expire. `status-matched.json` also reports source timestamps, source ages and degraded coverage, so a new matched build cannot conceal an old source.
 
 ## Maintenance
 
@@ -45,7 +47,7 @@ A smaller feed with provider-compatible XMLTV IDs and channel-name aliases is pu
 https://raw.githubusercontent.com/asbirdsell/tivimate-epg/main/guide-matched.xml.gz
 ```
 
-The `Publish matched TV guide` workflow runs after every successful daily source refresh. `status-matched.json` records its publication status. The rules contain channel identifiers and names only; account credentials and stream URLs are not stored in this repository.
+The `Publish matched TV guide` workflow runs after every successful source refresh. `status-matched.json` records its publication status. The rules contain channel identifiers and names only; account credentials and stream URLs are not stored in this repository.
 
 Provider IDs shared by different regional feeds cannot uniquely identify both schedules. A corrected private M3U playlist can assign the canonical IDs per channel. Blank IDs also require playlist correction when the player cannot match a display name.
 
