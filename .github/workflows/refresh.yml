@@ -11,7 +11,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: epg-refresh
+  group: epg-primary
   cancel-in-progress: false
 jobs:
   refresh:
