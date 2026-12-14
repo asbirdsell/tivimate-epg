@@ -3,10 +3,10 @@ on:
   workflow_dispatch:
   schedule:
     - cron: '43 10 * * *'
+  # Workflow maintenance must not immediately repeat a rate-limited bulk download.
   push:
     paths:
       - 'channels-extra.xml'
-      - '.github/workflows/extra.yml'
 permissions:
   contents: write
 concurrency:
@@ -15,7 +15,7 @@ concurrency:
 jobs:
   extra:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -34,7 +34,7 @@ jobs:
         run: npm ci
       - name: Download missing channel schedules
         working-directory: upstream
-        run: npm run grab -- --channels=../channels-extra.xml --output=../guide-extra.next.xml --days=3 --maxConnections=5 --timeout=15000
+        run: npm run grab -- --channels=../channels-extra.xml --output=../guide-extra.next.xml --days=3 --maxConnections=2 --delay=1000 --timeout=30000
       - name: Validate and publish
         run: |
           python3 - <<'PY'
