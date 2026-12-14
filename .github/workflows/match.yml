@@ -33,5 +33,10 @@ jobs:
           git add guide-matched.xml.gz status-matched.json
           git diff --cached --quiet && exit 0
           git commit -m "Refresh provider-matched XMLTV guide"
-          git pull --rebase origin main
-          git push
+          for attempt in 1 2 3 4 5; do
+            git pull --rebase origin main
+            if git push; then exit 0; fi
+            sleep 3
+          done
+          echo 'Publication failed after five push attempts' >&2
+          exit 1
