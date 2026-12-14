@@ -52,5 +52,10 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add guide-extra.xml.gz status-extra.json
           git commit -m "Refresh missing channel schedules" || exit 0
-          git pull --rebase origin main
-          git push
+          for attempt in 1 2 3 4 5; do
+            git pull --rebase origin main
+            if git push; then exit 0; fi
+            sleep 3
+          done
+          echo 'Publication failed after five push attempts' >&2
+          exit 1
