@@ -47,7 +47,7 @@ jobs:
           git diff --cached --quiet && exit 0
           git commit -m "Refresh XMLTV guide"
           for attempt in 1 2 3 4 5; do
-            git pull --rebase origin main
+            git pull --rebase -X theirs origin main
             if git push; then exit 0; fi
             sleep 3
           done
