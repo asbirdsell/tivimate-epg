@@ -77,4 +77,14 @@ with gzip.open('guide-matched.xml.gz','wb',compresslevel=6) as f:
  f.write(b'</tv>\n')
 assert counts['schedule']+counts['approximate']>=100,'Real guide data unavailable'
 status={'updated_utc':now.isoformat(),'xmltv_channel_entries':len(used),'programmes':total,'matched_entry_types':dict(counts),'channel_name_coverage_by_region':{k:dict(v) for k,v in regions.items()},'real_source_channels':len(fresh),'supplemental_source_present':loaded>1}
+source_health={}
+for label, file in [('primary','status.json'),('supplemental','status-extra.json')]:
+ if pathlib.Path(file).exists():
+  source_status=json.loads(pathlib.Path(file).read_text())
+  updated=source_status.get('updated_utc')
+  age=(now-datetime.datetime.fromisoformat(updated)).total_seconds()/3600 if updated else None
+  source_health[label]={'updated_utc':updated,'age_hours':round(age,2) if age is not None else None,'degraded':source_status.get('degraded',False),'retained_cached_channels':source_status.get('retained_cached_channels',0)}
+status['source_health']=source_health
+status['degraded']=any(v['degraded'] or v['age_hours'] is None or v['age_hours']>30 for v in source_health.values()) or 'primary' not in source_health
+if status['degraded']:print('::warning::Matched guide contains degraded or stale source coverage. See status-matched.json source_health.')
 pathlib.Path('status-matched.json').write_text(json.dumps(status,indent=2)+'\n');print(json.dumps(status,indent=2))
