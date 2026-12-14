@@ -77,12 +77,24 @@ def main():
     fresh_counts = counts(programmes)
     fresh_channel_count = len(programmes)
     retained = set()
+    retained_programmes = 0
     old_channels = {c.get('id'): c for c in cached.findall('channel')}
     for channel, ps in future(cached).items():
         if channel not in programmes:
             programmes[channel] = ps
             channels[channel] = old_channels[channel]
             retained.add(channel)
+            retained_programmes += len(ps)
+        else:
+            # UTC date rollover can make a new grab begin tomorrow locally.
+            # Keep verified programmes before/after the newly downloaded window.
+            first = min(dt.datetime.strptime(p.get('start'), '%Y%m%d%H%M%S %z') for p in programmes[channel])
+            last = max(dt.datetime.strptime(p.get('stop'), '%Y%m%d%H%M%S %z') for p in programmes[channel])
+            edges = [p for p in ps
+                     if dt.datetime.strptime(p.get('stop'), '%Y%m%d%H%M%S %z') <= first
+                     or dt.datetime.strptime(p.get('start'), '%Y%m%d%H%M%S %z') >= last]
+            programmes[channel] = edges + programmes[channel]
+            retained_programmes += len(edges)
     coverage = counts(programmes)
     total = sum(map(len, programmes.values()))
     assert total >= 1000 and coverage['canadian'] >= 120 and coverage['us'] >= 200 and coverage['uk'] >= 30, (
@@ -105,6 +117,7 @@ def main():
         'future_programmes': total, 'total_programmes': total,
         'download_attempts': attempts, 'fresh_download_channels': fresh_channel_count,
         'fresh_download_coverage': fresh_counts, 'retained_cached_channels': len(retained),
+        'retained_cached_programmes': retained_programmes,
         'degraded': bool(retained) or any(fresh_counts[k] < n for k, n in targets.items()),
         'latest_programme_stop_utc': max(
             dt.datetime.strptime(p.get('stop'), '%Y%m%d%H%M%S %z')
