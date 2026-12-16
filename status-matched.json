@@ -1,48 +1,48 @@
 {
-  "updated_utc": "2026-12-16T21:34:14.028476+00:00",
-  "xmltv_channel_entries": 7077,
-  "programmes": 249380,
+  "updated_utc": "2026-12-16T21:36:52.136190+00:00",
+  "xmltv_channel_entries": 7764,
+  "programmes": 450310,
   "matched_entry_types": {
     "continuous": 1386,
-    "schedule": 1376,
-    "unavailable": 2413,
-    "approximate": 310,
+    "schedule": 2712,
+    "unavailable": 1040,
+    "approximate": 347,
     "event": 1010
   },
   "channel_name_coverage_by_region": {
     "us": {
       "continuous": 967,
-      "schedule": 334,
-      "unavailable": 1526,
-      "approximate": 163,
+      "schedule": 1437,
+      "unavailable": 414,
+      "approximate": 172,
       "event": 164
     },
     "ca": {
-      "unavailable": 237,
-      "schedule": 284,
-      "approximate": 26,
+      "unavailable": 163,
+      "schedule": 334,
+      "approximate": 50,
       "event": 61
     },
     "uk": {
-      "unavailable": 339,
-      "schedule": 381,
-      "approximate": 47,
+      "unavailable": 332,
+      "schedule": 386,
+      "approximate": 49,
       "event": 672,
       "continuous": 419
     }
   },
-  "real_source_channels": 865,
+  "real_source_channels": 2108,
   "supplemental_source_present": true,
   "source_health": {
     "primary": {
-      "updated_utc": "2026-12-16T21:33:40.782978+00:00",
+      "updated_utc": "2026-12-16T21:36:07.384743+00:00",
       "age_hours": 0.01,
-      "degraded": true,
-      "retained_cached_channels": 122
+      "degraded": false,
+      "retained_cached_channels": 45
     },
     "supplemental": {
       "updated_utc": "2026-12-16T20:09:44.500391+00:00",
-      "age_hours": 1.41,
+      "age_hours": 1.45,
       "degraded": false,
       "retained_cached_channels": 0
     }
@@ -53,5 +53,5 @@
     "AandE.ca": "ExtraTVP-3886.ca",
     "TSN1.ca": "TSN1.ca@SD"
   },
-  "degraded": true
+  "degraded": false
 }
