@@ -1,56 +1,56 @@
 {
-  "updated_utc": "2026-12-16T21:33:39.651651+00:00",
-  "xmltv_channel_entries": 6972,
-  "programmes": 221665,
+  "updated_utc": "2026-12-16T21:34:14.028476+00:00",
+  "xmltv_channel_entries": 7077,
+  "programmes": 249380,
   "matched_entry_types": {
     "continuous": 1386,
-    "schedule": 1202,
-    "unavailable": 2579,
-    "approximate": 318,
+    "schedule": 1376,
+    "unavailable": 2413,
+    "approximate": 310,
     "event": 1010
   },
   "channel_name_coverage_by_region": {
     "us": {
       "continuous": 967,
-      "schedule": 253,
-      "unavailable": 1612,
-      "approximate": 158,
+      "schedule": 334,
+      "unavailable": 1526,
+      "approximate": 163,
       "event": 164
     },
     "ca": {
-      "unavailable": 259,
-      "approximate": 40,
-      "schedule": 248,
+      "unavailable": 237,
+      "schedule": 284,
+      "approximate": 26,
       "event": 61
     },
     "uk": {
-      "unavailable": 346,
-      "schedule": 375,
-      "approximate": 46,
+      "unavailable": 339,
+      "schedule": 381,
+      "approximate": 47,
       "event": 672,
       "continuous": 419
     }
   },
-  "real_source_channels": 689,
+  "real_source_channels": 865,
   "supplemental_source_present": true,
   "source_health": {
     "primary": {
-      "updated_utc": "2026-12-16T01:40:01.843351+00:00",
-      "age_hours": 19.89,
+      "updated_utc": "2026-12-16T21:33:40.782978+00:00",
+      "age_hours": 0.01,
       "degraded": true,
-      "retained_cached_channels": 1736
+      "retained_cached_channels": 122
     },
     "supplemental": {
       "updated_utc": "2026-12-16T20:09:44.500391+00:00",
-      "age_hours": 1.4,
+      "age_hours": 1.41,
       "degraded": false,
       "retained_cached_channels": 0
     }
   },
   "spot_checks": {
-    "name-ecb5447261c2613db1a9": "AE.us@East",
+    "name-ecb5447261c2613db1a9": "ExtraTVP-3886.ca",
     "ESPN.us": "ESPN.us@SD",
-    "AandE.ca": "AE.us@East",
+    "AandE.ca": "ExtraTVP-3886.ca",
     "TSN1.ca": "TSN1.ca@SD"
   },
   "degraded": true
