@@ -1,20 +1,20 @@
 {
-  "updated_utc": "2026-12-14T22:19:50.320044+00:00",
+  "updated_utc": "2026-12-16T01:40:01.843351+00:00",
   "channels_with_future_listings": 2302,
   "canadian_channels": 555,
   "us_channels": 1439,
   "uk_channels": 303,
-  "future_programmes": 124664,
-  "total_programmes": 124664,
+  "future_programmes": 71801,
+  "total_programmes": 71801,
   "download_attempts": 3,
-  "fresh_download_channels": 618,
+  "fresh_download_channels": 566,
   "fresh_download_coverage": {
     "canadian": 172,
-    "us": 143,
+    "us": 91,
     "uk": 303
   },
-  "retained_cached_channels": 1684,
-  "retained_cached_programmes": 83496,
+  "retained_cached_channels": 1736,
+  "retained_cached_programmes": 23826,
   "degraded": true,
-  "latest_programme_stop_utc": "2026-12-18T01:00:00+00:00"
+  "latest_programme_stop_utc": "2026-12-19T11:00:00+00:00"
 }
