@@ -1,11 +1,11 @@
-"""Retry incomplete downloads and preserve only unexpired cached schedules."""
+"""Combine independent XMLTV sources, retaining only unexpired schedules."""
 import collections
 import datetime as dt
 import gzip
 import json
 import os
 from pathlib import Path
-import subprocess
+import regional
 import xml.etree.ElementTree as ET
 
 NOW = dt.datetime.now(dt.timezone.utc)
@@ -28,52 +28,21 @@ def counts(programmes):
 
 
 def main():
-    downloaded = ET.parse('guide.next.xml').getroot()
-    assert downloaded.tag == 'tv', 'Downloaded file is not XMLTV'
+    downloaded = ET.Element('tv')
+    if Path('guide.next.xml').exists():
+        try:
+            downloaded = ET.parse('guide.next.xml').getroot()
+        except ET.ParseError:
+            print('::warning::Invalid direct guide, using regional feeds')
     programmes = future(downloaded)
     channels = {c.get('id'): c for c in downloaded.findall('channel')}
     cached = ET.Element('tv')
-    previous = {}
     if Path('guide.xml.gz').exists():
         with gzip.open('guide.xml.gz', 'rb') as f:
             cached = ET.parse(f).getroot()
-    if Path('status.json').exists():
-        previous = json.loads(Path('status.json').read_text())
-    targets = {k: max(minimum, int(previous.get(k + '_channels', 0) * .85))
-               for k, minimum in [('canadian', 120), ('us', 200), ('uk', 30)]}
-    attempts = 1
-    for retry in range(2):
-        if all(counts(programmes)[k] >= n for k, n in targets.items()):
-            break
-        config = ET.parse('channels.xml').getroot()
-        for c in list(config):
-            if c.get('xmltv_id') in programmes:
-                config.remove(c)
-        ET.ElementTree(config).write('channels-retry.xml', encoding='utf-8', xml_declaration=True)
-        print(f'Retrying {len(config)} missing channel feeds; fresh coverage: {counts(programmes)}', flush=True)
-        attempts += 1
-        # A failed retry must not discard successful downloads from earlier attempts.
-        try:
-            result = subprocess.run([
-                'npm', 'run', 'grab', '--', '--channels=../channels-retry.xml',
-                '--output=../guide-retry.xml', '--days=3', '--maxConnections=2', '--timeout=30000'
-            ], cwd='upstream', timeout=900, check=False)
-        except subprocess.TimeoutExpired:
-            print('Retry timed out; keeping successful earlier downloads', flush=True)
-            continue
-        if result.returncode or not Path('guide-retry.xml').exists():
-            continue
-        try:
-            r = ET.parse('guide-retry.xml').getroot()
-            assert r.tag == 'tv'
-        except (ET.ParseError, AssertionError):
-            print('Retry returned invalid XMLTV; keeping successful earlier downloads', flush=True)
-            Path('guide-retry.xml').unlink()
-            continue
-        for c in r.findall('channel'):
-            channels[c.get('id')] = c
-        programmes.update(future(r))
-        Path('guide-retry.xml').unlink()
+    more_channels, more_programmes, sources = regional.collect(NOW, programmes)
+    channels.update(more_channels)
+    programmes.update(more_programmes)
     fresh_counts = counts(programmes)
     fresh_channel_count = len(programmes)
     retained = set()
@@ -93,12 +62,12 @@ def main():
             edges = [p for p in ps
                      if dt.datetime.strptime(p.get('stop'), '%Y%m%d%H%M%S %z') <= first
                      or dt.datetime.strptime(p.get('start'), '%Y%m%d%H%M%S %z') >= last]
-            programmes[channel] = edges + programmes[channel]
+            programmes[channel] = sorted(edges + programmes[channel], key=lambda p: regional.timestamp(p.get('start')))
             retained_programmes += len(edges)
     coverage = counts(programmes)
     total = sum(map(len, programmes.values()))
-    assert total >= 1000 and coverage['canadian'] >= 120 and coverage['us'] >= 200 and coverage['uk'] >= 30, (
-        f'Insufficient usable coverage after retries: {coverage}. Previous guide preserved.')
+    assert fresh_channel_count >= 300 and total >= 1000 and coverage['canadian'] >= 120 and coverage['us'] >= 200 and coverage['uk'] >= 30, (
+        f'Insufficient usable coverage after merging sources: {coverage}. Previous guide preserved.')
     root = ET.Element('tv', downloaded.attrib)
     for channel in sorted(programmes):
         root.append(channels[channel])
@@ -115,14 +84,19 @@ def main():
         'updated_utc': NOW.isoformat(), 'channels_with_future_listings': len(programmes),
         **{k + '_channels': v for k, v in coverage.items()},
         'future_programmes': total, 'total_programmes': total,
-        'download_attempts': attempts, 'fresh_download_channels': fresh_channel_count,
+        'regional_feed_matches': sources, 'fresh_download_channels': fresh_channel_count,
         'fresh_download_coverage': fresh_counts, 'retained_cached_channels': len(retained),
         'retained_cached_programmes': retained_programmes,
-        'degraded': bool(retained) or any(fresh_counts[k] < n for k, n in targets.items()),
+        'degraded': any(fresh_counts[k] < n for k, n in [('canadian', 220), ('us', 850), ('uk', 160)]),
         'latest_programme_stop_utc': max(
             dt.datetime.strptime(p.get('stop'), '%Y%m%d%H%M%S %z')
             for ps in programmes.values() for p in ps).isoformat(),
     }
+    status['upcoming_by_channel'] = {cid: len(programmes.get(cid, [])) for cid in
+        ['TSN1.ca@SD', 'ExtraTVP-3886.ca', 'Sportsnet.ca@Ontario', 'ESPN.us@SD', 'BBCOne.uk@LondonHD']}
+    status['channels_with_24h_horizon'] = sum(
+        any(regional.timestamp(p.get('stop')) > NOW + dt.timedelta(hours=24) for p in reversed(ps))
+        for ps in programmes.values())
     Path('status.json').write_text(json.dumps(status, indent=2) + '\n')
     report = json.dumps(status, indent=2)
     print(report)

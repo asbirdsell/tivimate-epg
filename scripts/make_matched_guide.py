@@ -7,8 +7,19 @@ channels={};programmes=collections.defaultdict(list);loaded=0
 for file in ['guide.xml.gz','guide-extra.xml.gz']:
  if pathlib.Path(file).exists():
   r=E.fromstring(gzip.decompress(pathlib.Path(file).read_bytes()));loaded+=1
-  for c in r.findall('channel'):channels[c.get('id')]=c
-  for p in r.findall('programme'):programmes[p.get('channel')].append(p)
+  # A regional feed and the supplemental grab may cover the same ID.
+  # Select one timeline per channel, preferring current and longer coverage.
+  batch=collections.defaultdict(list)
+  for p in r.findall('programme'):
+   batch[p.get('channel')].append(p)
+  def quality(rows):
+   intervals=[(datetime.datetime.strptime(p.get('start'),'%Y%m%d%H%M%S %z'),datetime.datetime.strptime(p.get('stop'),'%Y%m%d%H%M%S %z')) for p in rows]
+   return (any(a<=now<b for a,b in intervals),max(b for a,b in intervals))
+  for c in r.findall('channel'):
+   k=c.get('id')
+   if batch[k] and (not programmes[k] or quality(batch[k])>quality(programmes[k])):
+    channels[k]=c
+    programmes[k]=batch[k]
 def date(s):return datetime.datetime.strptime(s,'%Y%m%d%H%M%S %z')
 fresh={k for k,v in programmes.items() if any(date(p.get('stop'))>now for p in v)}
 f=pathlib.Path('channel-matches.json.gz.b64')
@@ -17,15 +28,23 @@ else:
  rules=[]
  for source,v in json.loads(pathlib.Path('channel-aliases.json').read_text()).items():
   for target in [source]+v['aliases']:rules.append(dict(id=target,source=source,names=v['names'],kind='schedule',title=v['names'][0]))
+network_backup={
+ 'Fox.us@East':'WNYW51.us@HD','Fox.us@West':'KTTV111.us@HD',
+ 'ABC.us@East':'WABCTV71.us@HD','ABC.us@West':'KABCTV71.us@HD',
+ 'NBC.us@East':'WNBC471.us@HD','NBC.us@West':'KNBC41.us@HD',
+ 'CBS.us@East':'WCBSTV21.us@HD','CBS.us@West':'KCBSTV21.us@HD',
+ 'ABC.us@Central':'WLSDT1.us@SD','NBC.us@Central':'WMAQTV51.us@HD',
+ 'ABC.us@Mountain':'KMGHTV71.us@HD','NBC.us@Mountain':'KUSA91.us@HD','CBS.us@Mountain':'KCNCTV41.us@HD'}
 selected=[];used=set();counts=collections.Counter();regions=collections.defaultdict(collections.Counter)
 for raw in rules:
  x=dict(raw);target=x['id']
  if target in used:raise ValueError('Duplicate channel ID')
  used.add(target);source=x.get('source')
  if source not in fresh:
-  source=x.get('fallback_source')
+  source=next((k for k in (x.get('fallback_source'),network_backup.get(source),network_backup.get(x.get('fallback_source'))) if k in fresh),None)
   if source in fresh:x['approximate']=True
   else:source=None
+ if x['id']=='name-ecb5447261c2613db1a9':x['names']=x['names']+['CA: A and E']
  x['selected_source']=source
  kind=('approximate' if x.get('approximate') else 'schedule') if source else x.get('kind','unavailable')
  if not source and kind=='schedule':kind='unavailable'
@@ -85,6 +104,16 @@ for label, file in [('primary','status.json'),('supplemental','status-extra.json
   age=(now-datetime.datetime.fromisoformat(updated)).total_seconds()/3600 if updated else None
   source_health[label]={'updated_utc':updated,'age_hours':round(age,2) if age is not None else None,'degraded':source_status.get('degraded',False),'retained_cached_channels':source_status.get('retained_cached_channels',0)}
 status['source_health']=source_health
+status['spot_checks']={x['id']:x['selected_source'] for x in selected if x['id'] in ('TSN1.ca','AandE.ca','name-ecb5447261c2613db1a9','ESPN.us','BBCOne.uk')}
+with gzip.open('guide-matched.xml.gz','rb') as xml:
+ n=0
+ for event,element in E.iterparse(xml):
+  if element.tag=='programme':
+   if element.get('channel') not in used:raise ValueError('Unknown programme channel')
+   n+=1
+   element.clear()
+ if n!=total:raise ValueError('Incomplete matched output')
+if pathlib.Path('guide-matched.xml.gz').stat().st_size>=95000000:raise ValueError('Matched guide too large')
 status['degraded']=any(v['degraded'] or v['age_hours'] is None or v['age_hours']>30 for v in source_health.values()) or 'primary' not in source_health
 if status['degraded']:print('::warning::Matched guide contains degraded or stale source coverage. See status-matched.json source_health.')
 pathlib.Path('status-matched.json').write_text(json.dumps(status,indent=2)+'\n');print(json.dumps(status,indent=2))

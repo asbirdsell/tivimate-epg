@@ -8,6 +8,7 @@ on:
     paths:
       - 'channels.xml'
       - 'scripts/refresh_guide.py'
+      - 'scripts/regional.py'
 permissions:
   contents: write
 concurrency:
@@ -19,25 +20,26 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
-      - name: Check out iptv-org EPG generator
-        uses: actions/checkout@v4
-        with:
-          repository: iptv-org/epg
-          ref: 6a74973f1e0657184bf168e589a043ac66bac551
-          path: upstream
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: upstream/package-lock.json
-      - name: Install generator
-        working-directory: upstream
-        run: npm ci
-      - name: Generate three days of listings
-        working-directory: upstream
-        run: npm run grab -- --channels=../channels.xml --output=../guide.next.xml --days=3 --maxConnections=2 --delay=1000 --timeout=30000
-      - name: Validate and publish guide
+      - name: Refresh Sky and TV Hebdo on scheduled runs
+        if: github.event_name != 'push'
+        continue-on-error: true
+        timeout-minutes: 20
+        run: |
+          git init -q upstream
+          git -C upstream fetch -q --depth=1 https://github.com/iptv-org/epg.git 6a74973f1e0657184bf168e589a043ac66bac551
+          git -C upstream checkout -q --detach FETCH_HEAD
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          tree = ET.parse('channels.xml')
+          root = tree.getroot()
+          root[:] = [c for c in root if c.get('site') in ('sky.com', 'tvhebdo.com')]
+          tree.write('direct.xml', encoding='utf-8', xml_declaration=True)
+          PY
+          cd upstream
+          npm ci --no-audit --no-fund
+          npm run grab -- --channels=../direct.xml --output=../direct.next.xml --days=3 --maxConnections=3 --timeout=15000
+          mv ../direct.next.xml ../guide.next.xml
+      - name: Merge regional feeds, validate and publish guide
         run: |
           python3 scripts/refresh_guide.py
           git config user.name 'github-actions[bot]'
@@ -47,7 +49,7 @@ jobs:
           git diff --cached --quiet && exit 0
           git commit -m "Refresh XMLTV guide"
           for attempt in 1 2 3 4 5; do
-            git pull --rebase -X theirs origin main
+            git pull --rebase origin main
             if git push; then exit 0; fi
             sleep 3
           done
