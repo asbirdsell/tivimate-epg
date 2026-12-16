@@ -13,13 +13,15 @@ from pathlib import Path
 UTC = dt.timezone.utc
 FMT = '%Y%m%d%H%M%S %z'
 FEEDS = [
-    ('ca', 'CA2'), ('us', 'US2'), ('us', 'US_LOCALS1'),
-    ('ca', 'ca'), ('us', 'us'), ('uk', 'gb'), ('uk', 'UK1'),
+    ('ca', 'ca'), ('us', 'us'), ('uk', 'gb'),
+    ('ca', 'canada'), ('us', 'unitedstates'), ('uk', 'unitedkingdom'),
 ]
 
 
 def key(s):
     s = unicodedata.normalize('NFKD', s).encode('ascii', 'ignore').decode().lower()
+    s = re.sub(r'^(?:ca|us|uk|gb)\s*[-:]\s*', '', s)
+    s = re.sub(r'\.(?:us|ca|uk|gb)$', '', s)
     s = s.replace('&', ' and ').replace('+', ' plus ')
     s = re.sub(r'[^a-z0-9]+', ' ', s)
     s = re.sub(r'\b(hd|sd|dv|usa|canada|national feed|feed|network eastern)\b', '', s)
@@ -44,6 +46,8 @@ def candidates(cid, name):
     call = re.search(r'\(([WKC][A-Z]{2,4}(?:-[A-Z]+)?-?\d*)\)', name)
     if call and station(call[1]):
         result.append('call:' + station(call[1]))
+        if call[1].startswith('C'):
+            result.append(key(name[:call.start()] + ' ' + name[call.end():].split(',')[0]))
     if not base.startswith(('TVPassport-', 'ExtraTVP-')):
         suffix = re.sub(r'(HD|SD)$', '', variant)
         if suffix in ('UK', 'US', 'Canada', 'NorthAmerica', 'English'):
@@ -54,7 +58,7 @@ def candidates(cid, name):
     if cid == 'ExtraTVP-3886.ca':
         result.extend(['aande', 'ae'])
     if cid == 'AE.us@East':
-        result.extend(['aandeeast', 'aande'])
+        result.extend(['aandeeast', 'aande', 'aandenetwork'])
     if cid == 'TVPassport-13808.ca':
         result.append('globaltoronto')
     if cid == 'TVPassport-3931.ca':
@@ -64,7 +68,22 @@ def candidates(cid, name):
 
 def source_keys(cid, names):
     base = re.sub(r'\.(ca2?|us2?|us_locals1|uk1?|gb)(@.*)?$', '', cid, flags=re.I)
+    if cid.lower().endswith(('.ca', '.us')):
+        # Canadian network IDs end in the originating callsign. US IDs
+        # often concatenate the network with a local station (e.g. ABCWABC).
+        aff = re.fullmatch(r'(?:ABC|CBS|FOX|NBC|CW|PBS|My|Univision|Telemundo|Local\d+)([WK][A-Z]{2,3})', base, re.I)
+        ca = re.search(r'-(C[A-Z]{3})$', base)
+        if aff or ca:
+            yield 'call:' + (aff or ca)[1].upper()
+        network = re.fullmatch(r'(ABC|CBS|Fox|NBC)(East|West)_?[WK][A-Z]{2,3}', base, re.I)
+        if network:
+            yield key(network[1] + network[2])
     for name in [base, *names]:
+        name = re.sub(r'\.(?:us|ca|uk|gb)$', '', name, flags=re.I)
+        name = re.sub(r'^(?:US|CA|UK|GB)\s*[-:]\s*', '', name)
+        aff = re.match(r'^(?:ABC|CBS|FOX|NBC|CW|PBS|My Network|Univision|Telemundo|Local \d+) ([WK][A-Z]{2,3})(?: |$)', name, re.I)
+        if aff:
+            yield 'call:' + aff[1].upper()
         yield key(name)
         call = station(name.strip())
         if call:
@@ -98,6 +117,9 @@ def extract(stream, targets, now):
             continue
         if e.tag == 'channel':
             cid = e.get('id', '')
+            if not cid.lower().endswith(('.us', '.ca', '.gb', '.uk', '.ca2', '.us2', '.us_locals1')):
+                root.clear()
+                continue
             for k in set(source_keys(cid, [n.text or '' for n in e.findall('display-name')])):
                 if k:
                     index[k].append(cid)
@@ -106,10 +128,9 @@ def extract(stream, targets, now):
             if not ready:
                 for target, keys in targets.items():
                     for k in keys:
-                        if k in index:
-                            for option in index[k]:
+                        for option in index.get(k, []):
+                            if target not in mapping[option]:
                                 mapping[option].append(target)
-                            break
                 ready = True
             src = e.get('channel')
             if src in mapping and (e.findtext('title') or '').strip():
@@ -142,8 +163,8 @@ def extract(stream, targets, now):
 
 
 def fetch(tag, targets, now):
-    url = (f'https://iptv-epg.org/files/epg-{tag}.xml.gz' if tag.islower()
-           else f'https://epgshare01.online/epgshare01/epg_ripper_{tag}.xml.gz')
+    url = (f'https://iptv-epg.org/files/epg-{tag}.xml.gz' if len(tag) == 2
+           else f'https://www.open-epg.com/files/{tag}.xml.gz')
     with tempfile.TemporaryFile() as buf:
         with urllib.request.urlopen(url, timeout=75) as remote:
             while data := remote.read(1024 * 256):

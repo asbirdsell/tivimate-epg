@@ -1,6 +1,6 @@
 # TiviMate EPG
 
-An automatically refreshed XMLTV guide generated with [iptv-org/epg](https://github.com/iptv-org/epg), covering a selection of 2,345 Canadian, US and UK guide entries (573 Canadian, 1,445 US, 322 UK, and 5 legacy entries). Coverage depends on the upstream schedule sources; not every selected channel is guaranteed to return listings.
+This XMLTV guide combines regional files with listings from [iptv-org/epg](https://github.com/iptv-org/epg) for Canadian, US and UK channels. Coverage varies by feed.
 
 ## EPG URL
 
@@ -10,7 +10,7 @@ https://raw.githubusercontent.com/asbirdsell/tivimate-epg/main/guide.xml.gz
 
 Only compressed guides are published. The uncompressed XML is temporary build data and is excluded from commits to avoid GitHub's per-file size limit.
 
-These addresses work once the first successful workflow publishes the guide.
+For the provider-matched playlist use the [matched guide](https://raw.githubusercontent.com/asbirdsell/tivimate-epg/main/guide-matched.xml.gz).
 
 ## TiviMate setup
 
@@ -28,20 +28,20 @@ The main workflow runs twice daily at 04:23 and 16:23 UTC, requests three days o
 
 GitHub scheduled runs can be delayed. GitHub may disable scheduled workflows in public repositories after 60 days without repository activity; check Actions if updates stop.
 
-Incomplete downloads automatically retry missing channels up to twice at lower concurrency. Still-valid listings from the previous guide fill missing feeds and the current evening when new schedules begin on the next UTC date. Expired cached programmes are never used as new listings, and no programme dates are shifted to disguise old data.
+The primary job downloads regional XMLTV files from [Open EPG](https://www.open-epg.com/app/guides.php) and [IPTV-EPG](https://iptv-epg.org/guides). It maps listings by region, name and station callsign. The scheduled job also collects Sky and TV Hebdo listings directly. Push builds use regional files and the last good guide for fast recovery. A failed regional download does not prevent the other sources from being used. Still-valid listings from the previous guide fill missing feeds and the current evening when new schedules begin on the next UTC date. Expired cached programmes are never used as new listings, and no programme dates are shifted to disguise old data.
 
-`status.json` records fresh-download coverage, retry attempts, retained cached coverage and a `degraded` flag. If usable coverage still fails validation, the previous published guide is preserved; it can eventually expire. `status-matched.json` also reports source timestamps, source ages and degraded coverage, so a new matched build cannot conceal an old source.
+`status.json` records regional feed results, fresh coverage, the number of channels with at least 24 hours of upcoming listings, retained cached coverage and a `degraded` flag. If usable coverage still fails validation, the previous published guide is preserved; it can eventually expire. `status-matched.json` also reports source timestamps, source ages and degraded coverage, so a new matched build cannot conceal an old source.
 
 ## Maintenance
 
 - Edit `channels.xml` to change the channel selection.
 - The generator is pinned to upstream commit `6a74973f1e0657184bf168e589a043ac66bac551`. Review upstream changes and update the workflow pin when sources change.
 - Entries without an upstream XMLTV ID use a stable `TVPassport-<station-number>` or `TVPassport-<station-number>.ca` ID and generally need manual assignment.
-- Sources currently used: TV Passport, TV Guide, TV Hebdo and Sky. Source availability and regional schedules may vary.
+- The daily supplemental job still uses TV Passport. Source availability and regional schedules may vary.
 
 ## Automatic ID matching
 
-A smaller feed with provider-compatible XMLTV IDs and channel-name aliases is published at:
+A separate feed with provider-compatible XMLTV IDs and channel-name aliases is published at:
 
 ```text
 https://raw.githubusercontent.com/asbirdsell/tivimate-epg/main/guide-matched.xml.gz
@@ -53,7 +53,7 @@ Provider IDs shared by different regional feeds cannot uniquely identify both sc
 
 ## Gap coverage
 
-The matched feed now loads the main and supplemental daily XMLTV schedules. `channel-matches.json.gz.b64` contains compressed, credential-free matching rules. Exact names, callsigns and network aliases are preferred. Alternate regional/network feeds and shifted schedules are labelled approximate in programme descriptions.
+The matched feed loads the main and supplemental XMLTV schedules. When they overlap, it chooses a single timeline, prioritizing current coverage and longer schedules. `channel-matches.json.gz.b64` contains compressed, credential-free matching rules. Exact names, callsigns and network aliases are preferred. Alternate regional/network feeds and shifted schedules are labelled approximate in programme descriptions.
 
 Channels without published schedules receive explicit 24/7, event-channel or schedule-unavailable blocks rather than fabricated programme listings. These blocks identify the channel; they do not assert a current episode or live event. Provider IDs reused for multiple channels can still require a corrected private M3U playlist for unique per-channel assignment. Channel-name aliases are included for players supporting name matching.
 
