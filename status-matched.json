@@ -1,5 +1,5 @@
 {
-  "updated_utc": "2026-12-16T20:09:59.201749+00:00",
+  "updated_utc": "2026-12-16T21:33:39.651651+00:00",
   "xmltv_channel_entries": 6972,
   "programmes": 221665,
   "matched_entry_types": {
@@ -36,16 +36,22 @@
   "source_health": {
     "primary": {
       "updated_utc": "2026-12-16T01:40:01.843351+00:00",
-      "age_hours": 18.5,
+      "age_hours": 19.89,
       "degraded": true,
       "retained_cached_channels": 1736
     },
     "supplemental": {
       "updated_utc": "2026-12-16T20:09:44.500391+00:00",
-      "age_hours": 0.0,
+      "age_hours": 1.4,
       "degraded": false,
       "retained_cached_channels": 0
     }
+  },
+  "spot_checks": {
+    "name-ecb5447261c2613db1a9": "AE.us@East",
+    "ESPN.us": "ESPN.us@SD",
+    "AandE.ca": "AE.us@East",
+    "TSN1.ca": "TSN1.ca@SD"
   },
   "degraded": true
 }
