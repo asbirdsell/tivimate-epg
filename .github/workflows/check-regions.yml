@@ -1,0 +1,30 @@
+name: Check regional channel IDs
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/check-regions.yml']
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Inspect station identifiers and upcoming listings
+        run: |
+          python3 - <<'PY'
+          import urllib.request, gzip, re, xml.etree.ElementTree as E
+          for area in ('ca','us'):
+              with urllib.request.urlopen(f'https://iptv-epg.org/files/epg-{area}.xml.gz',timeout=75) as remote, gzip.GzipFile(fileobj=remote) as stream:
+                  items=[]
+                  for _,e in E.iterparse(stream):
+                      if e.tag=='programme': break
+                      if e.tag=='channel':
+                          items.append((e.get('id'),e.findtext('display-name')))
+                  print(area,len(items))
+                  print([x for x in items if re.search(r'WABC|WNBC|WNYW|WCBS|KABC|WFOR|KARK|KMGH|CBLT|CFTO|CIII|CFCN|WMAQ|WPLG|WTVJ|TSN1|AandE|A&E|CTV Toronto|Global Toronto|FOX New York|CNN|KOMO|CKCO|WKBW|WGRZ|WIVB',str(x),re.I)][:80])
+                  print(items[::max(1,len(items)//65)])
+          PY
