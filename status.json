@@ -1,35 +1,35 @@
 {
-  "updated_utc": "2026-12-22T21:37:33.405868+00:00",
+  "updated_utc": "2026-12-23T11:39:06.754538+00:00",
   "channels_with_future_listings": 2090,
   "canadian_channels": 376,
   "us_channels": 1385,
   "uk_channels": 325,
-  "future_programmes": 179656,
-  "total_programmes": 179656,
+  "future_programmes": 180863,
+  "total_programmes": 180863,
   "regional_feed_matches": {
-    "ca": 293,
+    "ca": 289,
     "us": 1142,
     "gb": 21,
-    "canada": 29,
+    "canada": 28,
     "unitedstates": 243,
     "unitedkingdom": 1
   },
-  "fresh_download_channels": 2088,
+  "fresh_download_channels": 2089,
   "fresh_download_coverage": {
-    "canadian": 374,
+    "canadian": 375,
     "us": 1385,
     "uk": 325
   },
-  "retained_cached_channels": 2,
-  "retained_cached_programmes": 310,
+  "retained_cached_channels": 1,
+  "retained_cached_programmes": 173,
   "degraded": false,
-  "latest_programme_stop_utc": "2026-12-26T11:00:00+00:00",
+  "latest_programme_stop_utc": "2026-12-27T03:00:00+00:00",
   "upcoming_by_channel": {
-    "TSN1.ca@SD": 76,
-    "ExtraTVP-3886.ca": 110,
-    "Sportsnet.ca@Ontario": 71,
-    "ESPN.us@SD": 45,
-    "BBCOne.uk@LondonHD": 51
+    "TSN1.ca@SD": 86,
+    "ExtraTVP-3886.ca": 103,
+    "Sportsnet.ca@Ontario": 69,
+    "ESPN.us@SD": 49,
+    "BBCOne.uk@LondonHD": 65
   },
-  "channels_with_24h_horizon": 2090
+  "channels_with_24h_horizon": 2089
 }
