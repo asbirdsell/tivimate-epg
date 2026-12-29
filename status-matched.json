@@ -1,7 +1,7 @@
 {
-  "updated_utc": "2026-12-29T18:25:16.622248+00:00",
+  "updated_utc": "2026-12-29T22:17:40.254062+00:00",
   "xmltv_channel_entries": 7772,
-  "programmes": 428105,
+  "programmes": 427926,
   "matched_entry_types": {
     "continuous": 1386,
     "schedule": 2732,
@@ -35,14 +35,14 @@
   "supplemental_source_present": true,
   "source_health": {
     "primary": {
-      "updated_utc": "2026-12-29T12:50:36.776028+00:00",
-      "age_hours": 5.58,
+      "updated_utc": "2026-12-29T22:16:51.769791+00:00",
+      "age_hours": 0.01,
       "degraded": false,
-      "retained_cached_channels": 47
+      "retained_cached_channels": 46
     },
     "supplemental": {
       "updated_utc": "2026-12-29T18:24:59.358984+00:00",
-      "age_hours": 0.0,
+      "age_hours": 3.88,
       "degraded": false,
       "retained_cached_channels": 0
     }
