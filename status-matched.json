@@ -1,12 +1,12 @@
 {
-  "updated_utc": "2027-01-01T22:21:27.884964+00:00",
-  "xmltv_channel_entries": 7759,
-  "programmes": 419430,
+  "updated_utc": "2027-01-02T11:38:56.007203+00:00",
+  "xmltv_channel_entries": 7754,
+  "programmes": 419446,
   "matched_entry_types": {
     "continuous": 1386,
-    "schedule": 2703,
-    "unavailable": 1048,
-    "approximate": 348,
+    "schedule": 2692,
+    "unavailable": 1061,
+    "approximate": 346,
     "event": 1010
   },
   "channel_name_coverage_by_region": {
@@ -18,31 +18,31 @@
       "event": 164
     },
     "ca": {
-      "unavailable": 168,
-      "schedule": 329,
+      "unavailable": 175,
+      "schedule": 322,
       "approximate": 50,
       "event": 61
     },
     "uk": {
-      "unavailable": 332,
+      "unavailable": 333,
       "schedule": 385,
-      "approximate": 50,
+      "approximate": 49,
       "event": 672,
       "continuous": 419
     }
   },
-  "real_source_channels": 2094,
+  "real_source_channels": 2086,
   "supplemental_source_present": true,
   "source_health": {
     "primary": {
-      "updated_utc": "2027-01-01T22:20:36.246261+00:00",
-      "age_hours": 0.01,
+      "updated_utc": "2027-01-02T11:37:56.962914+00:00",
+      "age_hours": 0.02,
       "degraded": false,
-      "retained_cached_channels": 1
+      "retained_cached_channels": 0
     },
     "supplemental": {
       "updated_utc": "2027-01-01T18:36:46.510888+00:00",
-      "age_hours": 3.74,
+      "age_hours": 17.04,
       "degraded": false,
       "retained_cached_channels": 0
     }
